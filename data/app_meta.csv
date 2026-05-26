@@ -9,7 +9,7 @@ op_day,2026-05-26
 day_type,average
 persona,DUTY MANAGER
 status,LIVE
-as_of_time,07:30
+as_of_time,13:30
 as_of_date,26 MAY 2026
 page_title,Control Tower
 page_description,"Live digital twin of the airport — demand, stands and staff at a glance, with decision support when thresholds breach."
@@ -20,5 +20,5 @@ queue_summary,8 open · 8 total this session
 selected_touchpoint,t1_sec_north
 slider_min,0
 slider_max,100
-slider_default,28
+slider_default,55
 slider_step,1

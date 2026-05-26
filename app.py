@@ -279,6 +279,33 @@ def runway_bar():
 def zone_card(row: pd.Series, selected_id: str):
     selected = "selected" if row["id"] == selected_id else ""
     style = f"--zone-span:{row['span']};"
+    
+    pier_letter = None
+    if row["id"] == "t1_pier_a": pier_letter = "A"
+    elif row["id"] == "t1_pier_b": pier_letter = "B"
+    elif row["id"] == "t2_pier_c": pier_letter = "C"
+    elif row["id"] == "t2_pier_d": pier_letter = "D"
+    
+    extra_content = None
+    if pier_letter is not None:
+        if "pier" in activity_bars.columns:
+            pbars = activity_bars[(activity_bars["terminal_id"] == row["terminal_id"]) & (activity_bars["pier"] == pier_letter)]
+        else:
+            tbars = activity_bars[activity_bars["terminal_id"] == row["terminal_id"]]
+            if pier_letter == "A": pbars = tbars.iloc[:18]
+            elif pier_letter == "B": pbars = tbars.iloc[18:]
+            elif pier_letter == "C": pbars = tbars.iloc[:15]
+            else: pbars = tbars.iloc[15:]
+            
+        extra_content = ui.tags.div(
+            *[
+                ui.tags.span("", class_=f"activity-bar {bar['status']}")
+                for _, bar in ordered(pbars, "sort").iterrows()
+            ],
+            class_="activity-strip",
+            aria_label="Stand activity",
+        )
+
     return ui.tags.div(
         ui.tags.div(
             ui.tags.span(row["label"], class_="zone-name"),
@@ -286,7 +313,8 @@ def zone_card(row: pd.Series, selected_id: str):
             class_="zone-head",
         ),
         ui.tags.div(row["pax_display"], class_="zone-pax"),
-        class_=f"zone-card {row['status']} {selected}".strip(),
+        extra_content,
+        class_=f"zone-card {row['status']} {row['id']} {selected}".strip(),
         style=style,
     )
 
@@ -304,7 +332,6 @@ def terminal_panel(section: pd.Series, selected_id: str):
                 class_=f"zone-row {row_name}",
             )
         )
-    bars = activity_bars[activity_bars["terminal_id"] == section["terminal_id"]]
     return ui.tags.section(
         ui.tags.div(
             ui.tags.span(section["title"], class_="terminal-title"),
@@ -313,15 +340,6 @@ def terminal_panel(section: pd.Series, selected_id: str):
             class_="terminal-heading",
         ),
         *rows,
-        ui.tags.div(
-            *[
-                ui.tags.span("", class_=f"activity-bar {bar['status']}")
-                for _, bar in ordered(bars, "sort").iterrows()
-            ],
-            class_="activity-strip",
-            aria_label="Stand activity",
-        ),
-        ui.tags.div("← landside · airside →", class_="landside-label"),
         class_=f"terminal-panel {section['frame_class']}",
     )
 
@@ -1121,7 +1139,7 @@ def executive_page():
         page_kpi_grid("executive"),
         ui.tags.div(
             panel(
-                "Long-term - 12-week horizon",
+                "⌁ Long-term · 12-week horizon",
                 sparkline(executive_weekly, "week"),
                 ui.tags.div(
                     *[
@@ -1137,16 +1155,16 @@ def executive_page():
                 subtitle="FORECAST",
             ),
             panel(
-                "Short-term - today's plan",
+                "⌁ Short-term · today's plan",
                 ui.tags.div(chip("D", "route-chip active"), chip("D+1", "route-chip"), chip("D+2", "route-chip"), class_="panel-tabs"),
                 coverage_heatmap(),
             ),
-            panel("Live - ops snapshot", live_snapshot_grid(), subtitle="REF 14:00"),
+            panel("◉ Live · ops snapshot", live_snapshot_grid(), subtitle="REF 14:00"),
             class_="three-panel-grid",
         ),
         ui.tags.div(
             panel(
-                "Hourly security demand - today",
+                "Hourly security demand · today",
                 ui.tags.div(
                     *[
                         chip(label, "route-chip active" if label == "Security" else "route-chip")
@@ -1157,15 +1175,15 @@ def executive_page():
                 hourly_demand_chart(),
                 class_name="wide-panel",
             ),
-            panel("Terminal split - estimated pax today by terminal", terminal_split_view()),
+            panel("Terminal split · estimated pax today by terminal", terminal_split_view()),
             class_="two-panel-grid wide-left",
         ),
         ui.tags.div(
-            panel("Top destinations - today", bar_list(executive_destinations, "destination", "pax", class_name="destinations")),
+            panel("Top destinations · today", bar_list(executive_destinations, "destination", "pax", class_name="destinations")),
             panel(
-                "Passenger segments - today",
+                "Passenger segments · today",
                 segment_columns(),
-                subtitle="Daily volumes by service segment - fast-track / lounge / CBP load-shapes downstream demand.",
+                subtitle="Daily volumes by service segment — fast-track / lounge / CBP load-shapes downstream demand.",
             ),
             panel(
                 "Capacity & infrastructure",
@@ -1191,7 +1209,7 @@ def long_term_page():
     return [
         page_kpi_grid("long_term", "kpi-grid four"),
         ui.tags.section(
-            ui.tags.div(ui.tags.span("STRATEGIC HORIZON"), class_="toolbar-label"),
+            ui.tags.div(ui.tags.span("▣", class_="toolbar-icon"), ui.tags.span("STRATEGIC HORIZON"), class_="toolbar-label"),
             ui.tags.div(
                 *[
                     chip(row["label"], "route-chip active" if is_true(row["active"]) else "route-chip")
@@ -1199,11 +1217,11 @@ def long_term_page():
                 ],
                 class_="panel-tabs",
             ),
-            ui.tags.button("Add structural what-if", class_="outline-action", type="button"),
+            ui.tags.button("⌁  Add structural what-if", class_="outline-action", type="button"),
             class_="ops-toolbar",
         ),
         panel(
-            "Daily passenger forecast - ensemble P5 / P50 / P95 bands",
+            "⌁ Daily passenger forecast · ensemble P5 / P50 / P95 bands",
             forecast_chart(),
             subtitle="ensemble of SARIMA-like, Prophet-like and Holt-Winters models",
             class_name="forecast-panel",
@@ -1216,7 +1234,7 @@ def long_term_page():
                     ui.tags.p("1/MAE-normalised weights across SARIMA-like, Prophet-like, and Holt-Winters models. Best model gets the largest share.", class_="panel-note"),
                 ),
                 panel(
-                    "Shift counts - Phase-1 MIP",
+                    "Shift counts · Phase-1 MIP",
                     data_table(
                         long_term_shift_counts,
                         [
@@ -1235,13 +1253,13 @@ def long_term_page():
                 class_="stacked-panels",
             ),
             panel(
-                "Pax journey - touchpoint flow",
+                "Pax journey · touchpoint flow",
                 ui.tags.div(ui.tags.input(type="date", value=meta["op_day"], class_="dark-input"), ui.tags.select(ui.tags.option("All shifts"), class_="dark-input"), class_="journey-filters"),
                 journey_flow_view(),
             ),
             class_="two-panel-grid long-layout",
         ),
-        panel("52-week structural staffing gap - role x week", staffing_gap_view(), subtitle="click a cell for day-of-week x shift detail"),
+        panel("▣ 52-week structural staffing gap · role × week", staffing_gap_view(), subtitle="click a cell for day-of-week × shift detail"),
     ]
 
 
@@ -1249,7 +1267,7 @@ def short_term_page():
     return [
         page_kpi_grid("short_term"),
         ui.tags.section(
-            ui.tags.div(ui.tags.span("PLANNING HORIZON"), class_="toolbar-label"),
+            ui.tags.div(ui.tags.span("▣", class_="toolbar-icon"), ui.tags.span("PLANNING HORIZON"), class_="toolbar-label"),
             ui.tags.div(
                 *[
                     chip(f"{row['label']}  {row['subtitle']}", "route-chip active" if is_true(row["active"]) else "route-chip")
@@ -1260,9 +1278,9 @@ def short_term_page():
             class_="ops-toolbar",
         ),
         ui.tags.div(
-            panel("Coverage heatmap - required vs staffed", coverage_heatmap(), subtitle="green = covered - amber = tight - red = gap"),
+            panel("Coverage heatmap · required vs staffed", coverage_heatmap(), subtitle="green = covered · amber = tight · red = gap"),
             panel(
-                "Role plan - ranked actions",
+                "Role plan · ranked actions",
                 data_table(
                     short_term_roster_plan,
                     [
@@ -1282,7 +1300,7 @@ def short_term_page():
 
 def config_page():
     return [
-        ui.tags.div(ui.tags.button("Save changes", class_="outline-action save-action", type="button"), class_="save-row"),
+        ui.tags.div(ui.tags.button("▣  Save changes", class_="outline-action save-action", type="button"), class_="save-row"),
         ui.tags.section(
             *[
                 ui.tags.button(

@@ -621,10 +621,23 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* T2 has fewer zones per row — override to prevent empty grid gaps */
+.t2-frame .zone-row.checkins {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.t2-frame .zone-row.security {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.t2-frame .zone-row.piers {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .zone-card {
   grid-column: span var(--zone-span);
-  min-height: 62px;
-  padding: 10px 9px 8px;
+  min-height: 68px;
+  padding: 10px 9px 28px;
   border: 1px solid #244260;
   border-radius: 6px;
   background: #0d2738;
@@ -643,6 +656,11 @@ body {
   box-shadow: 0 0 0 2px rgba(255, 67, 77, 0.23), inset 0 0 0 1px rgba(255, 67, 77, 0.35);
 }
 
+.zone-card.normal {
+  background: #0d2340;
+  border-color: #2c4a6a;
+}
+
 .zone-card.selected {
   outline: 2px dashed var(--red);
   outline-offset: 4px;
@@ -650,30 +668,54 @@ body {
 
 .zone-head {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.t2_preclearance .zone-head {
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  width: 100%;
 }
 
 .zone-name {
   font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
 }
 
 .zone-badge {
+  flex-shrink: 0;
   border-radius: 3px;
   background: rgba(8, 135, 153, 0.88);
   color: #d9ffff;
-  padding: 1px 5px;
+  padding: 2px 5px;
   font-size: 9px;
   font-weight: 800;
   white-space: nowrap;
 }
 
+.zone-card.warning .zone-badge {
+  background: rgba(185, 115, 20, 0.95);
+  color: #fff8e0;
+}
+
 .zone-card.danger .zone-badge {
   background: #ff5b5d;
   color: #fff;
+}
+
+.zone-card.normal .zone-badge {
+  background: #092c42;
+  border: 1px solid #00bcd4;
+  color: #00bcd4;
 }
 
 .zone-pax {
@@ -686,21 +728,37 @@ body {
 }
 
 .zone-row.piers .zone-card {
-  min-height: 138px;
+  min-height: 148px;
+}
+
+.zone-row.piers .zone-pax {
+  bottom: 44px;
 }
 
 .zone-row.security .zone-card {
-  min-height: 77px;
+  min-height: 82px;
+}
+
+.zone-card.t2_preclearance {
+  min-height: 48px;
+  padding: 8px 9px 8px;
+}
+
+.t2_preclearance .zone-pax {
+  position: static;
+  margin-top: 4px;
+  font-size: 10px;
+  color: #bde0ff;
 }
 
 .activity-strip {
   position: absolute;
-  left: 32px;
-  right: 32px;
-  bottom: 39px;
+  left: 9px;
+  right: 9px;
+  bottom: 12px;
   display: flex;
-  align-items: end;
-  gap: 4px;
+  align-items: flex-end;
+  gap: 3px;
 }
 
 .activity-bar {
@@ -1429,6 +1487,13 @@ body {
   color: #9fc6ef;
   font-size: 12px;
   letter-spacing: 0.12em;
+  font-weight: 700;
+}
+
+.toolbar-icon {
+  color: var(--lime);
+  font-size: 14px;
+  line-height: 1;
 }
 
 .outline-action {
