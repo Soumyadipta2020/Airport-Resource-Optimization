@@ -1,0 +1,19 @@
+order,id,label,pax_value,pax_subtitle,pax_tone,pax_icon,staff_value,staff_subtitle,staff_tone,staff_icon,wait_value,wait_subtitle,wait_tone,wait_icon,coverage_value,coverage_subtitle,coverage_tone,coverage_icon,gaps_value,gaps_subtitle,gaps_tone,gaps_icon
+1,t1_checkin_a,Check-in A (T1),84,current 15-min bucket,normal,♙,16,on-duty now in zone,normal,♙,4 min,util 42% · cap 200/15-min,normal,◷,133%,16 / 12 target,good,盾,0,buckets > 85% util,good,⚠
+2,t1_checkin_b,Check-in B (T1),196,current 15-min bucket,normal,♙,9,on-duty now in zone,danger,♙,18 min,util 98% · cap 200/15-min,danger,◷,75%,9 / 12 target,danger,盾,2,buckets > 85% util,warning,⚠
+3,t1_checkin_c,Check-in C (T1),123,current 15-min bucket,normal,♙,13,on-duty now in zone,normal,♙,6 min,util 62% · cap 200/15-min,normal,◷,130%,13 / 10 target,good,盾,0,buckets > 85% util,good,⚠
+4,t1_checkin_d,Check-in D (T1),112,current 15-min bucket,normal,♙,15,on-duty now in zone,normal,♙,5 min,util 56% · cap 200/15-min,normal,◷,188%,15 / 8 target,good,盾,0,buckets > 85% util,good,⚠
+5,t1_checkin_e,Check-in E (T1),108,current 15-min bucket,normal,♙,13,on-duty now in zone,normal,♙,5 min,util 54% · cap 200/15-min,normal,◷,163%,13 / 8 target,good,盾,0,buckets > 85% util,good,⚠
+6,t1_sec_north,Sec North (T1),479,current 15-min bucket,normal,♙,11,on-duty now in zone,normal,♙,≥25 min,util 123% · cap 390/15-min,danger,◷,92%,11 / 12 target,warning,盾,0,buckets > 85% util,good,⚠
+7,t1_sec_south,Sec South (T1),312,current 15-min bucket,normal,♙,24,on-duty now in zone,normal,♙,12 min,util 78% · cap 400/15-min,warning,◷,300%,24 / 8 target,good,盾,1,buckets > 85% util,warning,⚠
+8,t1_fast_track,Fast Track (T1),138,current 15-min bucket,normal,♙,21,on-duty now in zone,normal,♙,9 min,util 69% · cap 200/15-min,warning,◷,525%,21 / 4 target,good,盾,0,buckets > 85% util,good,⚠
+9,t1_pier_a,Pier A · gates 101–120 (T1),268,current 15-min bucket,normal,♙,23,on-duty now in zone,danger,♙,16 min,util 91% · cap 295/15-min,danger,◷,77%,23 / 30 target,danger,盾,3,buckets > 85% util,warning,⚠
+10,t1_pier_b,Pier B · gates 121–140 (T1),268,current 15-min bucket,normal,♙,23,on-duty now in zone,danger,♙,16 min,util 91% · cap 295/15-min,danger,◷,77%,23 / 30 target,danger,盾,3,buckets > 85% util,warning,⚠
+11,t2_checkin_f,Check-in F (T2),96,current 15-min bucket,normal,♙,17,on-duty now in zone,normal,♙,5 min,util 48% · cap 200/15-min,normal,◷,170%,17 / 10 target,good,盾,0,buckets > 85% util,good,⚠
+12,t2_checkin_g,Check-in G (T2),156,current 15-min bucket,normal,♙,7,on-duty now in zone,danger,♙,22 min,util 96% · cap 163/15-min,danger,◷,70%,7 / 10 target,danger,盾,2,buckets > 85% util,warning,⚠
+13,t2_checkin_h,Check-in H (T2),88,current 15-min bucket,normal,♙,13,on-duty now in zone,normal,♙,6 min,util 49% · cap 180/15-min,normal,◷,144%,13 / 9 target,good,盾,0,buckets > 85% util,good,⚠
+14,t2_security,T2 Security (T2),322,current 15-min bucket,normal,♙,13,on-duty now in zone,danger,♙,24 min,util 104% · cap 310/15-min,danger,◷,81%,13 / 16 target,danger,盾,3,buckets > 85% util,warning,⚠
+15,t2_fast_track,Fast Track (T2),72,current 15-min bucket,normal,♙,21,on-duty now in zone,normal,♙,7 min,util 51% · cap 140/15-min,normal,◷,525%,21 / 4 target,good,盾,0,buckets > 85% util,good,⚠
+16,t2_preclearance,US Pre-Clearance (T2),75,current 15-min bucket,normal,♙,3,on-duty now in zone,normal,♙,10 min,util 64% · cap 118/15-min,warning,◷,100%,3 FTE,normal,盾,0,buckets > 85% util,good,⚠
+17,t2_pier_c,Pier C · gates 201–215 (T2),90,current 15-min bucket,normal,♙,23,on-duty now in zone,danger,♙,15 min,util 88% · cap 102/15-min,danger,◷,92%,23 / 25 target,warning,盾,2,buckets > 85% util,warning,⚠
+18,t2_pier_d,Pier D · gates 216–230 (T2),90,current 15-min bucket,normal,♙,23,on-duty now in zone,danger,♙,15 min,util 88% · cap 102/15-min,danger,◷,92%,23 / 25 target,warning,盾,2,buckets > 85% util,warning,⚠

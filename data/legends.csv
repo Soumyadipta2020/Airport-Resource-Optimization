@@ -1,0 +1,8 @@
+group,sort,label,status
+util,1,< 60%,util-low
+util,2,60–85%,util-mid
+util,3,≥ 85%,util-high
+stand,1,Inbound,inbound
+stand,2,On stand,onstand
+stand,3,Departing,departing
+stand,4,Idle,idle

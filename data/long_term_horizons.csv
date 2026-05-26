@@ -1,0 +1,5 @@
+order,label,active
+1,4 weeks,false
+2,12 weeks,true
+3,26 weeks,false
+4,52 weeks,false

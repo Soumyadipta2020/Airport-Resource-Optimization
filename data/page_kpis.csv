@@ -1,0 +1,23 @@
+page_id,order,label,value,subtitle,tone,icon
+executive,1,YTD PAX · 2026,—,loading...,normal,♙
+executive,2,ANNUAL FORECAST · 2026,…,loading ensemble...,normal,↗
+executive,3,TODAY'S TRAFFIC,—,loading,good,♙
+executive,4,12-WEEK PEAK,137k,25 Jul 2026 · P95 hi 137k,danger,↗
+executive,5,SHIFT COVERAGE,…,loading roster...,normal,盾
+long_term,1,HORIZON,12 weeks,84 days · 200 MC sims,normal,▣
+long_term,2,FORECAST PEAK DAY,136.5k,max P50 in horizon,danger,↗
+long_term,3,MEAN WEEK,859k,rolling weekly average,normal,▣
+long_term,4,RECRUITMENT GAP,-116 FTE,2026-W31 · net gap at seasonal peak,danger,⚠
+short_term,1,HORIZON,D,today · —,normal,▣
+short_term,2,EXPECTED PAX,…,forecast pax · selected day,normal,♙
+short_term,3,STAFF ON DUTY,0,… total rostered,normal,♙
+short_term,4,COVERAGE GAPS,0,touchpoint × hour cells with staffed < required,good,盾
+short_term,5,WEAKEST TOUCHPOINT,—,no gaps,normal,⚠
+workforce,1,TOTAL STAFF,0,operational headcount,normal,♙
+workforce,2,ROSTERED TODAY,0,0 on shift,normal,♙
+workforce,3,ON REST,0,rest day / leave / sick,normal,♙
+workforce,4,SHIFT COVERAGE,—,on shift / rostered,good,盾
+stands,1,STANDS TOTAL,112,60 contact · 40 remote · 12 cargo,normal,⌁
+stands,2,IN USE TODAY,68,via flight schedule,normal,▣
+stands,3,JET-BRIDGE UTIL.,98%,contact stands assigned,good,◜
+stands,4,TOWING PENALTY,15m,added for remote bussing,normal,⌁

@@ -1,0 +1,6 @@
+order,name,start,end,hours,overnight
+1,Early,05:00 AM,01:00 PM,8,false
+2,Mid,08:00 AM,04:00 PM,8,false
+3,Afternoon,12:00 PM,08:00 PM,8,false
+4,Late,03:00 PM,11:00 PM,8,false
+5,Night,10:00 PM,06:00 AM,8,true

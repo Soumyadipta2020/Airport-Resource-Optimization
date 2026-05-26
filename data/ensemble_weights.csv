@@ -1,0 +1,4 @@
+model,weight,tone
+SARIMA-like,12,lime
+Prophet-like,6,cyan
+Trend (Holt-Winters),4,orange

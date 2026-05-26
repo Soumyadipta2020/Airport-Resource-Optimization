@@ -1,0 +1,3 @@
+order,terminal_id,title,subtitle,frame_class
+1,t1,TERMINAL 1,Ryanair / Aer Lingus / short-haul,t1-frame
+2,t2,TERMINAL 2,Aer Lingus / Transatlantic / US Pre-clearance,t2-frame

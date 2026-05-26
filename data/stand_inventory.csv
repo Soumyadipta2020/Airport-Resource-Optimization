@@ -1,0 +1,37 @@
+stand,terminal,pier,type,classes,status
+01A,T1,A,contact,C,in use
+02A,T1,A,contact,C,in use
+03A,T1,A,contact,C,in use
+04A,T1,A,contact,C,in use
+05A,T1,A,contact,C,in use
+06A,T1,A,contact,C,in use
+07A,T1,A,contact,C,in use
+08A,T1,A,contact,C,in use
+09A,T1,A,contact,C,in use
+10A,T1,A,contact,C,in use
+11A,T1,A,contact,C,in use
+12A,T1,A,contact,C,in use
+13A,T1,A,contact,C,in use
+14A,T1,A,contact,C,in use
+15A,T1,A,contact,C,in use
+16A,T1,A,contact,C,in use
+17A,T1,A,contact,C,in use
+18A,T1,A,contact,C,in use
+19B,T1,B,contact,C,in use
+20B,T1,B,contact,C,in use
+21B,T1,B,contact,C,in use
+22B,T1,B,contact,C,in use
+23B,T1,B,contact,C,in use
+24B,T1,B,contact,C,in use
+25B,T1,B,contact,C,available
+26B,T1,B,contact,C,available
+27B,T1,B,contact,C,in use
+28B,T1,B,contact,C,in use
+29C,T2,C,contact,C,in use
+30C,T2,C,contact,C,in use
+31C,T2,C,contact,C,in use
+32C,T2,C,contact,C,in use
+33C,T2,C,contact,C,available
+34C,T2,C,contact,C,in use
+35D,T2,D,contact,C,in use
+36D,T2,D,contact,C,in use

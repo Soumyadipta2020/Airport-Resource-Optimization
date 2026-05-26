@@ -1,0 +1,8 @@
+order,label,active
+1,Shift library,true
+2,Leave plan,false
+3,Service rates,false
+4,Optimisation constraints,false
+5,Touchpoint timing curves,false
+6,SLAs,false
+7,Staff skills,false

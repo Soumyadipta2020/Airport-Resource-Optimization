@@ -1,0 +1,9 @@
+order,event_id,severity,title,detected,zone,needs,due_time,solution_time
+1,evt_pier_d,amber,Pier D · gates 216–230 understaffed (23/25 FTE),07:30,T2-Pier-D,+2 staff,07:58,0.02S
+2,evt_pier_c,amber,Pier C · gates 201–215 understaffed (23/25 FTE),07:30,T2-Pier-C,+2 staff,07:58,0.02S
+3,evt_t2_security,red,T2 Security understaffed (13/16 FTE),07:30,T2-Security,+3 staff,07:58,0.01S
+4,evt_checkin_g,red,Check-in G understaffed (7/10 FTE),07:30,T2-CK-G,+3 staff,07:58,0.02S
+5,evt_pier_b,red,Pier B · gates 121–140 understaffed (23/30 FTE),07:30,T1-Pier-B,+4 staff,07:58,0.02S
+6,evt_pier_a,red,Pier A · gates 101–120 understaffed (23/30 FTE),07:30,T1-Pier-A,+4 staff,07:58,0.02S
+7,evt_sec_north,amber,Sec North understaffed (11/12 FTE),07:30,T1-North,+1 staff,07:58,0.01S
+8,evt_checkin_b,red,Check-in B understaffed (9/12 FTE),07:30,T1-CK-B,+3 staff,07:58,0.01S

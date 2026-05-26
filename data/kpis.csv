@@ -1,0 +1,6 @@
+order,label,value,subtitle,tone,icon
+1,TOTAL PAX TODAY,17.3k,cumulative to 07:30 · 19% of day,normal,♙
+2,TOTAL PAX FORECAST,91.0k,full-day forecast · average day · 2026-05-26,normal,↗
+3,TOTAL STAFF ROSTERED,"2,574","2,063 on-shift today",normal,♙
+4,LIVE PAX NOW,"2,303",15-min bucket · 07:30,normal,♙
+5,STAFF ON DUTY NOW,288,across all instrumented zones,normal,♙

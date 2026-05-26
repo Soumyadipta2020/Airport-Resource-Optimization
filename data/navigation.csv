@@ -1,0 +1,8 @@
+order,page_id,route,label,subtitle,icon
+1,executive,/executive,Executive,HEAD OF OPS,▥
+2,long_term,/long-term,Long-term,1–52 WEEK PLAN,⌁
+3,short_term,/short-term,Short-term,1–3 DAY PLAN,▣
+4,control_tower,/control-tower,Control Tower,INTRADAY · DUTY MANAGER,◉
+5,workforce,/workforce,Workforce,WORKFORCE MANAGER,♙
+6,stands,/stands,Stands,STAND PLANNER,⌖
+7,config,/config,Configuration,SYSTEM ADMIN,⚙
