@@ -1,0 +1,11 @@
+order,touchpoint,terminal,06,07,08,09,10,11,12,13,14,15,16
+1,Check-in A,T1,good,good,good,good,good,good,good,good,good,good,good
+2,Check-in B,T1,warning,danger,danger,warning,good,good,good,good,warning,warning,good
+3,Sec North,T1,warning,danger,danger,danger,warning,good,good,warning,warning,danger,warning
+4,Sec South,T1,good,good,warning,warning,good,good,good,good,good,warning,warning
+5,Pier A,T1,warning,danger,danger,warning,warning,good,good,good,warning,danger,warning
+6,Pier B,T1,warning,danger,danger,warning,warning,good,good,good,warning,danger,warning
+7,Check-in G,T2,danger,danger,warning,warning,good,good,good,warning,warning,warning,good
+8,T2 Security,T2,danger,danger,danger,danger,warning,warning,good,warning,danger,danger,warning
+9,Pier C,T2,warning,warning,danger,warning,good,good,good,warning,warning,danger,warning
+10,Pier D,T2,warning,warning,danger,warning,good,good,good,warning,warning,danger,warning

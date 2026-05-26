@@ -1,1 +1,21 @@
 staff,role,home,shift,assigned,window
+S00012,SecurityOfficer,T1 Fast Track,Early,T1 North,05:00-13:00
+S00103,SecurityOfficer,T2 Fast Track,Early,T2 Security,05:00-13:00
+S00126,SecurityOfficer,T2 Fast Track,Early,T2 Security,05:00-13:00
+S00304,SecurityOfficer,T2 Fast Track,Early,T2 Security,05:00-13:00
+S00328,SecurityOfficer,T1 Fast Track,Mid,T1 North,08:00-16:00
+S00371,SecurityOfficer,T2 Fast Track,Mid,T2 Security,08:00-16:00
+S00450,CheckinAgent,T2 Check-in F,Early,T2 Check-in G,05:00-13:00
+S00498,CheckinAgent,T2 Check-in F,Early,T2 Check-in G,05:00-13:00
+S00551,CheckinAgent,T2 Check-in H,Mid,T2 Check-in G,08:00-16:00
+S00630,CheckinAgent,T1 Check-in E,Early,T1 Check-in B,05:00-13:00
+S00759,CheckinAgent,T1 Check-in A,Early,T1 Check-in B,05:00-13:00
+S00768,CheckinAgent,T1 Check-in A,Mid,T1 Check-in B,08:00-16:00
+S00797,CheckinAgent,T1 Check-in C,Mid,T1 Check-in B,08:00-16:00
+S00958,CheckinAgent,T2 Check-in F,Mid,T2 Check-in G,08:00-16:00
+S01802,GateAgent,T1 Gates,Early,T1 Pier A,05:00-13:00
+S01855,GateAgent,T1 Gates,Early,T1 Pier B,05:00-13:00
+S01881,GateAgent,T2 Gates,Early,T2 Pier D,05:00-13:00
+S01920,GateAgent,T2 Gates,Mid,T2 Pier C,08:00-16:00
+S01925,GateAgent,T1 Gates,Mid,T1 Pier A,08:00-16:00
+S02047,GateAgent,T2 Gates,Mid,T2 Pier D,08:00-16:00

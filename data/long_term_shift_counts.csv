@@ -1,0 +1,7 @@
+role,early,mid,afternoon,late,night,total
+SecurityOfficer,162,145,132,86,34,559
+CheckinAgent,218,194,166,98,26,702
+BaggageHandler,130,122,128,106,42,528
+GateAgent,102,116,138,92,20,468
+GroundHandler,74,68,82,60,28,312
+DutyManager,12,14,12,8,4,50

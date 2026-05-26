@@ -1,8 +1,8 @@
 key,value
-site_title,daa · Dublin Airport Digital Twin & Workforce
-header_title,Dublin Airport · Digital Twin
+site_title,Airport Digital Twin & Workforce
+header_title,Airport · Digital Twin
 header_subtitle,WORKFORCE PLANNING & OPTIMISATION PLATFORM
-center_mark,EXL
+center_mark,
 api_version,API v0.2.0
 op_day_label,Op day
 op_day,2026-05-26
@@ -12,9 +12,9 @@ status,LIVE
 as_of_time,07:30
 as_of_date,26 MAY 2026
 page_title,Control Tower
-page_description,"Live digital twin of Dublin Airport — demand, stands and staff at a glance, with decision support when thresholds breach."
-footer_left,DAA
-footer_middle,DUBLIN AIRPORT DIGITAL TWIN & WORKFORCE PLATFORM
+page_description,"Live digital twin of the airport — demand, stands and staff at a glance, with decision support when thresholds breach."
+footer_left,AIRPORT
+footer_middle,AIRPORT DIGITAL TWIN & WORKFORCE PLATFORM
 footer_right,MVP PROTOTYPE
 queue_summary,8 open · 8 total this session
 selected_touchpoint,t1_sec_north

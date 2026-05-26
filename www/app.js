@@ -1,4 +1,16 @@
 document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("click", (event) => {
+    const configTab = event.target.closest(".config-tab-button");
+    if (!configTab) return;
+    const selected = configTab.dataset.tab;
+    document.querySelectorAll(".config-tab-button").forEach((button) => {
+      button.classList.toggle("active", button.dataset.tab === selected);
+    });
+    document.querySelectorAll(".config-tab-panel").forEach((panel) => {
+      panel.classList.toggle("active", panel.dataset.tab === selected);
+    });
+  });
+
   const drawer = document.getElementById("decision-drawer");
   const queueButtons = document.querySelectorAll(".queue-toggle, .queue-caret");
 

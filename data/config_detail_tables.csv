@@ -1,0 +1,19 @@
+section,order,col1,col2,col3,col4
+Leave plan,1,Annual leave quota,18 days,per staff member,approved
+Leave plan,2,Sick buffer,4.5%,role-level reserve,active
+Leave plan,3,Training holdback,2.0%,monthly allocation,active
+Service rates,1,Security lane,325 pax/hour,standard lane,active
+Service rates,2,Check-in desk,58 pax/hour,agent desk,active
+Service rates,3,Bag drop,72 bags/hour,self-service island,active
+Optimisation constraints,1,Max travel move,12 min,intra-terminal,hard
+Optimisation constraints,2,Min rest between shifts,11 hours,contract rule,hard
+Optimisation constraints,3,Queue breach threshold,85%,15-min bucket,soft
+Touchpoint timing curves,1,T1 security peak,06:30-09:30,morning wave,active
+Touchpoint timing curves,2,T2 security peak,07:00-10:00,transatlantic wave,active
+Touchpoint timing curves,3,Gate boarding peak,15:00-18:30,evening departures,active
+SLAs,1,Security wait target,15 min,P80,active
+SLAs,2,Check-in wait target,12 min,P80,active
+SLAs,3,Pre-clearance wait target,18 min,P80,active
+Staff skills,1,SecurityOfficer,Security / fast-track,cross-terminal,certified
+Staff skills,2,CheckinAgent,Check-in / bag drop,desk systems,certified
+Staff skills,3,GateAgent,Boarding / pier ops,stand familiar,certified

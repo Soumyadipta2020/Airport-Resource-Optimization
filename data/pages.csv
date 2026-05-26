@@ -2,7 +2,7 @@ order,page_id,route,persona,status,as_of,title,description,page_class
 1,executive,/executive,HEAD OF OPERATIONS,,AS OF 17:27 · 26 MAY 2026,Executive · cross-horizon dashboard,"Long-term forecast, short-term coverage and live ops snapshot consolidated against capacity and infrastructure references.",executive-page
 2,long_term,/long-term,HEAD OF PLANNING,,,Long-term · 1–52 week plan,"Ensemble passenger-volume forecast with P50/P80/P95 bands, cascade explainability and structural what-if scenarios.",long-term-page
 3,short_term,/short-term,WORKFORCE MANAGER,,,Short-term · 1–3 day plan,"Phase 1 MIP-optimised shift design across roles, with hour-by-hour coverage vs demand and roster board for the operating day.",short-term-page
-4,control_tower,/control-tower,DUTY MANAGER,LIVE,AS OF 07:30 · 26 MAY 2026,Control Tower,"Live digital twin of Dublin Airport — demand, stands and staff at a glance, with decision support when thresholds breach.",control-page
+4,control_tower,/control-tower,DUTY MANAGER,LIVE,AS OF 07:30 · 26 MAY 2026,Control Tower,"Live digital twin of the airport — demand, stands and staff at a glance, with decision support when thresholds breach.",control-page
 5,workforce,/workforce,WORKFORCE MANAGER,,,Workforce,"Operational headcount, role × shift coverage matrix and roster sample for the operating day.",workforce-page
 6,stands,/stands,STAND PLANNER,,,Stands,"Inventory and day-of stand occupancy across T1, T2, apron and cargo — driven by today's flight schedule.",stands-page
 7,config,/config,SYSTEM ADMIN,PERSISTED TO,/CONFIG,Configuration,"Master inputs that feed every model: shift library, leave quotas, service rates, optimisation constraints, and touchpoint timing curves.",config-page

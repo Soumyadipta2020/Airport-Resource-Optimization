@@ -3,8 +3,18 @@ from pathlib import Path
 import pandas as pd
 from shiny import App, reactive, render, ui
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import RedirectResponse
 from starlette.routing import Mount, Route
+
+
+class ProxyHeaderMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        proto = request.headers.get("x-forwarded-proto")
+        if proto:
+            request.scope["scheme"] = proto
+        return await call_next(request)
 
 
 APP_DIR = Path(__file__).parent
@@ -40,16 +50,26 @@ decision_moves = read_csv("decision_moves.csv")
 executive_weekly = read_csv("executive_weekly.csv")
 executive_summary = read_csv("executive_summary.csv")
 executive_capacity = read_csv("executive_capacity.csv")
+executive_destinations = read_csv("executive_destinations.csv")
+executive_segments = read_csv("executive_segments.csv")
+executive_live_snapshot = read_csv("executive_live_snapshot.csv")
+terminal_split = read_csv("terminal_split.csv")
 risk_banners = read_csv("risk_banners.csv")
 hourly_demand = read_csv("hourly_demand.csv")
 long_term_forecast = read_csv("long_term_forecast.csv")
 long_term_horizons = read_csv("long_term_horizons.csv")
+long_term_shift_counts = read_csv("long_term_shift_counts.csv")
+journey_flow = read_csv("journey_flow.csv")
+staffing_gap = read_csv("staffing_gap.csv")
 ensemble_weights = read_csv("ensemble_weights.csv")
 short_term_days = read_csv("short_term_days.csv")
+short_term_coverage = read_csv("short_term_coverage.csv")
+short_term_roster_plan = read_csv("short_term_roster_plan.csv")
 workforce_coverage = read_csv("workforce_coverage.csv")
 workforce_roster_sample = read_csv("workforce_roster_sample.csv")
 config_tabs = read_csv("config_tabs.csv")
 config_shift_library = read_csv("config_shift_library.csv")
+config_detail_tables = read_csv("config_detail_tables.csv")
 stand_occupancy = read_csv("stand_occupancy.csv")
 stand_inventory = read_csv("stand_inventory.csv")
 page_sections = read_csv("page_sections.csv")
@@ -115,9 +135,12 @@ def top_bar():
     return ui.tags.header(
         ui.tags.div(
             ui.tags.div(
-                ui.tags.span("daa", class_="daa-word"),
-                ui.tags.span("", class_="daa-stripes", aria_hidden="true"),
-                class_="daa-tile",
+                ui.HTML(
+                    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true">'
+                    '<path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L14 19v-5.5z"/>'
+                    '</svg>'
+                ),
+                class_="logo-tile",
             ),
             ui.tags.div(
                 ui.tags.div(meta["header_title"], class_="brand-title"),
@@ -609,6 +632,208 @@ def empty_chart(title: str):
     return ui.tags.div(ui.tags.span(title), class_="empty-state")
 
 
+def bar_list(df: pd.DataFrame, label_col: str, value_col: str, max_value: float | None = None, class_name: str = ""):
+    values = pd.to_numeric(df[value_col], errors="coerce").fillna(0)
+    max_bar = max_value or max(values.max(), 1)
+    return ui.tags.div(
+        *[
+            ui.tags.div(
+                ui.tags.div(
+                    ui.tags.span(row[label_col], class_="bar-label"),
+                    ui.tags.strong(row[value_col], class_="bar-value"),
+                    class_="bar-head",
+                ),
+                ui.tags.div(
+                    ui.tags.span("", class_="bar-fill", style=f"--bar:{(float(values.iloc[i]) / max_bar) * 100:.1f}%;"),
+                    class_="bar-track",
+                ),
+                class_=f"metric-bar {row.get('tone', '')}".strip(),
+            )
+            for i, (_, row) in enumerate(df.iterrows())
+        ],
+        class_=f"bar-list {class_name}".strip(),
+    )
+
+
+def live_snapshot_grid():
+    return ui.tags.div(
+        *[
+            ui.tags.div(
+                ui.tags.span(row["label"]),
+                ui.tags.strong(row["value"]),
+                class_=f"snapshot-cell {row['tone']}",
+            )
+            for _, row in ordered(executive_live_snapshot).iterrows()
+        ],
+        class_="snapshot-grid",
+    )
+
+
+def terminal_split_view():
+    return ui.tags.div(
+        ui.tags.div(
+            *[
+                ui.tags.span(
+                    "",
+                    class_=f"split-segment {row['tone']}",
+                    style=f"--share:{row['share']}%;",
+                    title=f"{row['terminal']} {row['pax']} pax",
+                )
+                for _, row in terminal_split.iterrows()
+            ],
+            class_="terminal-split-bar",
+        ),
+        ui.tags.div(
+            *[
+                ui.tags.div(
+                    ui.tags.span(row["terminal"], class_="split-terminal"),
+                    ui.tags.strong(f"{row['pax']} pax"),
+                    ui.tags.span(f"{row['share']}%"),
+                    class_="split-row",
+                )
+                for _, row in terminal_split.iterrows()
+            ],
+            class_="split-list",
+        ),
+        class_="terminal-split",
+    )
+
+
+def hourly_demand_chart():
+    df = hourly_demand.copy()
+    width = 100
+    height = 58
+    max_y = pd.to_numeric(df.drop(columns=["hour"]).stack(), errors="coerce").max()
+    t1 = series_points(df.rename(columns={"security_t1": "value"}), "value", width, height, 0, max_y)
+    t2 = series_points(df.rename(columns={"security_t2": "value"}), "value", width, height, 0, max_y)
+    return ui.tags.div(
+        ui.tags.div(
+            *[ui.tags.span(f"{int(value)}") for value in [max_y, max_y * 0.75, max_y * 0.5, max_y * 0.25, 0]],
+            class_="chart-axis compact",
+        ),
+        ui.tags.svg(
+            ui.Tag("polyline", points=t1, class_="chart-line p50"),
+            ui.Tag("polyline", points=t2, class_="chart-line p95"),
+            viewBox="0 0 100 58",
+            preserveAspectRatio="none",
+            class_="demand-svg",
+        ),
+        ui.tags.div(*[ui.tags.span(row["hour"]) for _, row in df.iterrows()], class_="demand-labels"),
+        ui.tags.div(
+            ui.tags.span("T1", class_="legend-item text-only"),
+            ui.tags.span("T2", class_="legend-item text-only"),
+            class_="demand-legend",
+        ),
+        class_="demand-chart",
+    )
+
+
+def segment_columns():
+    max_value = pd.to_numeric(executive_segments["value"], errors="coerce").max()
+    return ui.tags.div(
+        *[
+            ui.tags.div(
+                ui.tags.div(
+                    "",
+                    class_=f"segment-column {row['tone']}",
+                    style=f"--height:{(float(row['value']) / max_value) * 100:.1f}%;",
+                ),
+                ui.tags.span(row["segment"]),
+                ui.tags.strong(row["value"]),
+                class_="segment-item",
+            )
+            for _, row in ordered(executive_segments).iterrows()
+        ],
+        class_="segment-columns",
+    )
+
+
+def coverage_heatmap():
+    hours = [col for col in short_term_coverage.columns if col not in {"order", "touchpoint", "terminal"}]
+    return ui.tags.div(
+        ui.tags.div(
+            ui.tags.span("TOUCHPOINT", class_="heat-label"),
+            *[ui.tags.span(hour) for hour in hours],
+            class_="heat-row heat-head",
+        ),
+        *[
+            ui.tags.div(
+                ui.tags.span(f"{row['touchpoint']} ({row['terminal']})", class_="heat-label"),
+                *[ui.tags.span("", class_=f"heat-cell {row[hour]}", title=f"{row['touchpoint']} {hour}:00 {row[hour]}") for hour in hours],
+                class_="heat-row",
+            )
+            for _, row in ordered(short_term_coverage).iterrows()
+        ],
+        class_="coverage-heatmap",
+    )
+
+
+def journey_flow_view():
+    max_value = pd.to_numeric(journey_flow["total"], errors="coerce").max()
+    return ui.tags.div(
+        *[
+            ui.tags.div(
+                ui.tags.div(row["stage"], class_="journey-stage"),
+                ui.tags.div(
+                    ui.tags.span("", class_="journey-fill t1", style=f"--bar:{(float(row['t1']) / max_value) * 100:.1f}%;"),
+                    ui.tags.span("", class_="journey-fill t2", style=f"--bar:{(float(row['t2']) / max_value) * 100:.1f}%;"),
+                    class_="journey-track",
+                ),
+                ui.tags.strong(row["total"]),
+                class_="journey-row",
+            )
+            for _, row in ordered(journey_flow).iterrows()
+        ],
+        class_="journey-flow",
+    )
+
+
+def staffing_gap_view():
+    week_cols = [col for col in staffing_gap.columns if col != "role"]
+    return ui.tags.div(
+        ui.tags.div(
+            ui.tags.span("ROLE", class_="gap-role"),
+            *[ui.tags.span(col) for col in week_cols],
+            class_="gap-row gap-head",
+        ),
+        *[
+            ui.tags.div(
+                ui.tags.span(row["role"], class_="gap-role"),
+                *[
+                    ui.tags.span(
+                        row[col],
+                        class_=f"gap-cell {'negative' if float(row[col]) < 0 else 'positive'}",
+                    )
+                    for col in week_cols
+                ],
+                class_="gap-row",
+            )
+            for _, row in staffing_gap.iterrows()
+        ],
+        class_="staffing-gap",
+    )
+
+
+def config_detail_panel(tab_label: str):
+    rows = config_detail_tables[config_detail_tables["section"] == tab_label]
+    if rows.empty:
+        return None
+    return ui.tags.div(
+        data_table(
+            rows,
+            [
+                ("col1", "ITEM"),
+                ("col2", "VALUE"),
+                ("col3", "SCOPE"),
+                ("col4", "STATUS"),
+            ],
+            "config-detail-table",
+        ),
+        class_="config-tab-panel",
+        data_tab=tab_label,
+    )
+
+
 def data_table(df: pd.DataFrame, columns: list[tuple[str, str]], class_name: str = ""):
     return ui.tags.table(
         ui.tags.thead(
@@ -890,6 +1115,219 @@ def config_page():
     ]
 
 
+def executive_page():
+    risk = risk_banners[risk_banners["page_id"] == "executive"].iloc[0]
+    return [
+        page_kpi_grid("executive"),
+        ui.tags.div(
+            panel(
+                "Long-term - 12-week horizon",
+                sparkline(executive_weekly, "week"),
+                ui.tags.div(
+                    *[
+                        ui.tags.div(
+                            ui.tags.span(row["label"], class_="card-label"),
+                            ui.tags.strong(row["value"]),
+                            ui.tags.span(row["subtitle"]),
+                        )
+                        for _, row in ordered(executive_summary).iterrows()
+                    ],
+                    class_="micro-card-row",
+                ),
+                subtitle="FORECAST",
+            ),
+            panel(
+                "Short-term - today's plan",
+                ui.tags.div(chip("D", "route-chip active"), chip("D+1", "route-chip"), chip("D+2", "route-chip"), class_="panel-tabs"),
+                coverage_heatmap(),
+            ),
+            panel("Live - ops snapshot", live_snapshot_grid(), subtitle="REF 14:00"),
+            class_="three-panel-grid",
+        ),
+        ui.tags.div(
+            panel(
+                "Hourly security demand - today",
+                ui.tags.div(
+                    *[
+                        chip(label, "route-chip active" if label == "Security" else "route-chip")
+                        for label in ["Security", "Check-in", "Bag drop", "Gate / boarding", "Baggage reclaim"]
+                    ],
+                    class_="panel-tabs right-tabs",
+                ),
+                hourly_demand_chart(),
+                class_name="wide-panel",
+            ),
+            panel("Terminal split - estimated pax today by terminal", terminal_split_view()),
+            class_="two-panel-grid wide-left",
+        ),
+        ui.tags.div(
+            panel("Top destinations - today", bar_list(executive_destinations, "destination", "pax", class_name="destinations")),
+            panel(
+                "Passenger segments - today",
+                segment_columns(),
+                subtitle="Daily volumes by service segment - fast-track / lounge / CBP load-shapes downstream demand.",
+            ),
+            panel(
+                "Capacity & infrastructure",
+                ui.tags.div(
+                    *[
+                        ui.tags.div(ui.tags.span(row["item"]), ui.tags.strong(row["value"]), class_="capacity-row")
+                        for _, row in ordered(executive_capacity).iterrows()
+                    ],
+                    class_="capacity-list",
+                ),
+            ),
+            class_="three-panel-grid lower-panels",
+        ),
+        ui.tags.section(
+            ui.tags.div(risk["icon"], class_="risk-icon"),
+            ui.tags.div(ui.tags.strong(risk["title"]), ui.tags.p(risk["body"])),
+            class_="risk-banner",
+        ),
+    ]
+
+
+def long_term_page():
+    return [
+        page_kpi_grid("long_term", "kpi-grid four"),
+        ui.tags.section(
+            ui.tags.div(ui.tags.span("STRATEGIC HORIZON"), class_="toolbar-label"),
+            ui.tags.div(
+                *[
+                    chip(row["label"], "route-chip active" if is_true(row["active"]) else "route-chip")
+                    for _, row in ordered(long_term_horizons).iterrows()
+                ],
+                class_="panel-tabs",
+            ),
+            ui.tags.button("Add structural what-if", class_="outline-action", type="button"),
+            class_="ops-toolbar",
+        ),
+        panel(
+            "Daily passenger forecast - ensemble P5 / P50 / P95 bands",
+            forecast_chart(),
+            subtitle="ensemble of SARIMA-like, Prophet-like and Holt-Winters models",
+            class_name="forecast-panel",
+        ),
+        ui.tags.div(
+            ui.tags.div(
+                panel(
+                    "Ensemble weights",
+                    weights_chart(),
+                    ui.tags.p("1/MAE-normalised weights across SARIMA-like, Prophet-like, and Holt-Winters models. Best model gets the largest share.", class_="panel-note"),
+                ),
+                panel(
+                    "Shift counts - Phase-1 MIP",
+                    data_table(
+                        long_term_shift_counts,
+                        [
+                            ("role", "ROLE"),
+                            ("early", "EARLY"),
+                            ("mid", "MID"),
+                            ("afternoon", "AFTERNOON"),
+                            ("late", "LATE"),
+                            ("night", "NIGHT"),
+                            ("total", "TOTAL"),
+                        ],
+                        "compact-table",
+                    ),
+                    subtitle=meta["op_day"],
+                ),
+                class_="stacked-panels",
+            ),
+            panel(
+                "Pax journey - touchpoint flow",
+                ui.tags.div(ui.tags.input(type="date", value=meta["op_day"], class_="dark-input"), ui.tags.select(ui.tags.option("All shifts"), class_="dark-input"), class_="journey-filters"),
+                journey_flow_view(),
+            ),
+            class_="two-panel-grid long-layout",
+        ),
+        panel("52-week structural staffing gap - role x week", staffing_gap_view(), subtitle="click a cell for day-of-week x shift detail"),
+    ]
+
+
+def short_term_page():
+    return [
+        page_kpi_grid("short_term"),
+        ui.tags.section(
+            ui.tags.div(ui.tags.span("PLANNING HORIZON"), class_="toolbar-label"),
+            ui.tags.div(
+                *[
+                    chip(f"{row['label']}  {row['subtitle']}", "route-chip active" if is_true(row["active"]) else "route-chip")
+                    for _, row in ordered(short_term_days).iterrows()
+                ],
+                class_="panel-tabs",
+            ),
+            class_="ops-toolbar",
+        ),
+        ui.tags.div(
+            panel("Coverage heatmap - required vs staffed", coverage_heatmap(), subtitle="green = covered - amber = tight - red = gap"),
+            panel(
+                "Role plan - ranked actions",
+                data_table(
+                    short_term_roster_plan,
+                    [
+                        ("role", "ROLE"),
+                        ("required", "REQUIRED"),
+                        ("staffed", "STAFFED"),
+                        ("gap", "GAP"),
+                        ("recommendation", "RECOMMENDATION"),
+                    ],
+                    "short-plan-table",
+                ),
+            ),
+            class_="two-panel-grid short-grid",
+        ),
+    ]
+
+
+def config_page():
+    return [
+        ui.tags.div(ui.tags.button("Save changes", class_="outline-action save-action", type="button"), class_="save-row"),
+        ui.tags.section(
+            *[
+                ui.tags.button(
+                    row["label"],
+                    class_=f"chip route-chip config-tab-button {'active' if is_true(row['active']) else ''}".strip(),
+                    type="button",
+                    data_tab=row["label"],
+                )
+                for _, row in ordered(config_tabs).iterrows()
+            ],
+            class_="config-tabs",
+        ),
+        panel(
+            "",
+            ui.tags.p(
+                "Approved shift definitions. The MIP-based shift designer and the CP-SAT roster solver both read this list - adding or removing a shift changes the next solve immediately.",
+                class_="panel-note lead",
+            ),
+            ui.tags.div(
+                ui.tags.div(*[ui.tags.span(label) for label in ["NAME", "START", "END", "HOURS", "OVERNIGHT", ""]], class_="shift-row shift-head"),
+                *[
+                    ui.tags.div(
+                        ui.tags.input(value=row["name"], class_="config-input"),
+                        ui.tags.input(value=row["start"], class_="config-input time"),
+                        ui.tags.input(value=row["end"], class_="config-input time"),
+                        ui.tags.input(value=row["hours"], class_="config-input hours"),
+                        ui.tags.input(type="checkbox", checked=is_true(row["overnight"]), class_="config-check"),
+                        ui.tags.button("remove", class_="remove-button", type="button"),
+                        class_="shift-row",
+                    )
+                    for _, row in ordered(config_shift_library).iterrows()
+                ],
+                ui.tags.button("+ add shift", class_="add-button", type="button"),
+                class_="shift-editor config-tab-panel active",
+                data_tab="Shift library",
+            ),
+            *[
+                config_detail_panel(row["label"])
+                for _, row in ordered(config_tabs).iterrows()
+                if row["label"] != "Shift library"
+            ],
+        ),
+    ]
+
+
 def control_tower_page():
     return [
         page_kpi_grid("control_tower"),
@@ -1011,11 +1449,11 @@ def make_shiny_app(page_id: str) -> App:
 
 
 async def redirect_to_control_tower(request):
-    return RedirectResponse(url="/control-tower")
+    return RedirectResponse(url="/control-tower/")
 
 
 async def redirect_to_config(request):
-    return RedirectResponse(url="/config")
+    return RedirectResponse(url="/config/")
 
 
 mounted_routes = [
@@ -1029,5 +1467,8 @@ app = Starlette(
         Route("/", redirect_to_control_tower),
         Route("/configuration", redirect_to_config),
         *mounted_routes,
+    ],
+    middleware=[
+        Middleware(ProxyHeaderMiddleware)
     ]
 )

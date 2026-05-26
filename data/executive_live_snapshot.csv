@@ -1,0 +1,7 @@
+order,label,value,tone
+1,Live pax now,"2,303",normal
+2,Staff on duty,288,good
+3,Open queue items,8,danger
+4,Security wait,"≥25 min",danger
+5,Stand utilisation,61%,warning
+6,Weather impact,Low,good

@@ -1,0 +1,6 @@
+order,role,required,staffed,gap,recommendation
+1,SecurityOfficer,196,188,-8,Move 6 from fast track and 2 from reserve
+2,CheckinAgent,214,207,-7,Open T2 flex desks and rebalance F/H to G
+3,GateAgent,155,148,-7,Move 5 T1 gate agents to piers A/B
+4,BaggageHandler,126,129,+3,Hold surplus for 14:00 wave
+5,DutyManager,8,8,0,No action
