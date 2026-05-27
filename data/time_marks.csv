@@ -1,6 +1,6 @@
 order,label,value,active
-1,06:30,0,false
-2,09:00,38,false
-3,13:00,60,true
-4,16:30,78,false
-5,20:00,95,false
+1,06:30,26,false
+2,09:00,36,false
+3,13:00,52,false
+4,16:30,66,false
+5,20:00,80,false

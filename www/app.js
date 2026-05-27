@@ -22,24 +22,33 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  document.getElementById("trigger-disruption")?.addEventListener("click", () => {
-    document.getElementById("airport-map")?.classList.add("disruption-pulse");
-    drawer.classList.add("expanded");
-    window.setTimeout(() => {
-      document.getElementById("airport-map")?.classList.remove("disruption-pulse");
-    }, 900);
-  });
-
-  document.getElementById("staff-toggle")?.addEventListener("click", (event) => {
-    const button = event.currentTarget;
-    button.classList.toggle("active");
-    button.textContent = button.classList.contains("active")
-      ? "♙  Staff overlay on"
-      : "♙  Staff overlay off";
-    document.body.classList.toggle("staff-overlay-off", !button.classList.contains("active"));
-  });
-
   const timeline = document.querySelector(".timeline-range");
+  let playTimer = null;
+
+  const stepToLabel = (step) => {
+    const totalMinutes = Number(step) * 15;
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+  };
+
+  const syncTimelineToShiny = () => {
+    if (!timeline || !window.Shiny?.setInputValue) return;
+    window.Shiny.setInputValue("timeline", Number(timeline.value), { priority: "event" });
+  };
+
+  const updateTimelineLabel = () => {
+    const label = document.querySelector(".current-time-label");
+    if (label && timeline) label.textContent = stepToLabel(timeline.value);
+  };
+
+  const updateTimeMarks = () => {
+    if (!timeline) return;
+    document.querySelectorAll(".time-mark").forEach((button) => {
+      button.classList.toggle("active", Number(button.dataset.value) === Number(timeline.value));
+    });
+  };
+
   const paintTimeline = () => {
     if (!timeline) return;
     const min = Number(timeline.min);
@@ -47,20 +56,62 @@ document.addEventListener("DOMContentLoaded", () => {
     const value = Number(timeline.value);
     const progress = ((value - min) / (max - min)) * 100;
     timeline.style.setProperty("--progress", `${progress}%`);
+    updateTimelineLabel();
+    updateTimeMarks();
   };
-  timeline?.addEventListener("input", paintTimeline);
+
+  const emitTimelineChange = () => {
+    paintTimeline();
+    syncTimelineToShiny();
+  };
+
+  timeline?.addEventListener("input", emitTimelineChange);
   paintTimeline();
+  window.addEventListener("shiny:connected", syncTimelineToShiny);
+  window.setTimeout(syncTimelineToShiny, 0);
 
   document.addEventListener("click", (event) => {
+    const disruptionButton = event.target.closest("#trigger-disruption");
+    if (disruptionButton) {
+      document.getElementById("airport-map")?.classList.add("disruption-pulse");
+      drawer?.classList.add("expanded");
+      window.setTimeout(() => {
+        document.getElementById("airport-map")?.classList.remove("disruption-pulse");
+      }, 900);
+    }
+
+    const staffButton = event.target.closest("#staff-toggle");
+    if (staffButton) {
+      staffButton.classList.toggle("active");
+      staffButton.textContent = staffButton.classList.contains("active")
+        ? "♙  Staff overlay on"
+        : "♙  Staff overlay off";
+      document.body.classList.toggle("staff-overlay-off", !staffButton.classList.contains("active"));
+    }
+
+    const playButton = event.target.closest(".play-button");
+    if (playButton && timeline) {
+      if (playTimer) {
+        window.clearInterval(playTimer);
+        playTimer = null;
+        playButton.classList.remove("active");
+      } else {
+        playButton.classList.add("active");
+        playTimer = window.setInterval(() => {
+          const min = Number(timeline.min);
+          const max = Number(timeline.max);
+          const next = Number(timeline.value) >= max ? min : Number(timeline.value) + 1;
+          timeline.value = String(next);
+          emitTimelineChange();
+        }, 700);
+      }
+    }
+
     const timeButton = event.target.closest(".time-mark");
     if (timeButton) {
-      document.querySelectorAll(".time-mark").forEach((button) => button.classList.remove("active"));
-      timeButton.classList.add("active");
-      const label = document.querySelector(".current-time-label");
-      if (label) label.textContent = timeButton.dataset.label;
       if (timeline && timeButton.dataset.value) {
         timeline.value = timeButton.dataset.value;
-        paintTimeline();
+        emitTimelineChange();
       }
     }
 

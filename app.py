@@ -1,4 +1,10 @@
+from datetime import datetime, timedelta
+import json
+import math
+import os
 from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 import pandas as pd
 from shiny import App, reactive, render, ui
@@ -99,6 +105,565 @@ def selected_touchpoint_id() -> str:
 touchpoint_choices = {
     row["id"]: row["label"] for _, row in ordered(touchpoints).iterrows()
 }
+
+CONTROL_API_BASE = os.getenv("CONTROL_API_BASE", "https://daa-mvp-production.up.railway.app")
+CONTROL_API_TIMEOUT = 8
+
+
+def round_js(value: float) -> int:
+    return int(math.floor(value + 0.5))
+
+
+def as_int(value, default: int = 0) -> int:
+    try:
+        if value is None or value == "":
+            return default
+        if pd.isna(value):
+            return default
+        return int(float(str(value).replace(",", "")))
+    except (TypeError, ValueError):
+        return default
+
+
+def format_count(value: int) -> str:
+    return f"{value:,}"
+
+
+def format_k(value: int) -> str:
+    return f"{value / 1000:.1f}k"
+
+
+def timeline_step_from_value(value=None) -> int:
+    default_step = as_int(meta.get("slider_default", "30"), 30)
+    step = as_int(default_step if value is None else value, default_step)
+    min_step = as_int(meta.get("slider_min", "0"), 0)
+    max_step = as_int(meta.get("slider_max", "95"), 95)
+    return max(min_step, min(max_step, step))
+
+
+def step_label(step: int) -> str:
+    step = timeline_step_from_value(step)
+    total_minutes = step * 15
+    return f"{total_minutes // 60:02d}:{total_minutes % 60:02d}"
+
+
+def icon_for_kpi(label: str, default: str = "") -> str:
+    rows = kpis[kpis["label"].str.lower() == label.lower()]
+    if rows.empty:
+        return default
+    return rows.iloc[0]["icon"]
+
+
+CHECKIN_RATE = 22
+SECURITY_RATE = 65
+FAST_TRACK_RATE = 55
+
+ZONE_MODELS = {
+    "t1_checkin_a": {
+        "terminal": "T1",
+        "touchpoint": "checkin",
+        "capacity": 24 * CHECKIN_RATE,
+        "min_staff": 12,
+        "staff_zones": ["A"],
+        "staff_roles": ["CheckinAgent"],
+    },
+    "t1_checkin_b": {
+        "terminal": "T1",
+        "touchpoint": "checkin",
+        "capacity": 24 * CHECKIN_RATE,
+        "min_staff": 12,
+        "staff_zones": ["B"],
+        "staff_roles": ["CheckinAgent"],
+    },
+    "t1_checkin_c": {
+        "terminal": "T1",
+        "touchpoint": "checkin",
+        "capacity": 20 * CHECKIN_RATE,
+        "min_staff": 10,
+        "staff_zones": ["C"],
+        "staff_roles": ["CheckinAgent"],
+    },
+    "t1_checkin_d": {
+        "terminal": "T1",
+        "touchpoint": "checkin",
+        "capacity": 16 * CHECKIN_RATE,
+        "min_staff": 8,
+        "staff_zones": ["D"],
+        "staff_roles": ["CheckinAgent"],
+    },
+    "t1_checkin_e": {
+        "terminal": "T1",
+        "touchpoint": "checkin",
+        "capacity": 16 * CHECKIN_RATE,
+        "min_staff": 8,
+        "staff_zones": ["E"],
+        "staff_roles": ["CheckinAgent"],
+    },
+    "t1_sec_north": {
+        "terminal": "T1",
+        "touchpoint": "security",
+        "capacity": 6 * SECURITY_RATE,
+        "min_staff": 12,
+        "staff_zones": ["T1-North"],
+        "staff_roles": ["SecurityOfficer"],
+    },
+    "t1_sec_south": {
+        "terminal": "T1",
+        "touchpoint": "security",
+        "capacity": 4 * SECURITY_RATE,
+        "min_staff": 8,
+        "staff_zones": ["T1-South"],
+        "staff_roles": ["SecurityOfficer"],
+    },
+    "t1_fast_track": {
+        "terminal": "T1",
+        "touchpoint": "security",
+        "capacity": 2 * FAST_TRACK_RATE,
+        "min_staff": 4,
+        "staff_zones": ["T1-FastTrack"],
+        "staff_roles": ["SecurityOfficer"],
+    },
+    "t1_pier_a": {
+        "terminal": "T1",
+        "touchpoint": "gate",
+        "capacity": 4000,
+        "min_staff": 30,
+        "staff_zones": ["T1-Gates", "Alpha"],
+        "staff_roles": ["GateAgent", "GroundHandler"],
+        "staff_share": 0.5,
+    },
+    "t1_pier_b": {
+        "terminal": "T1",
+        "touchpoint": "gate",
+        "capacity": 4000,
+        "min_staff": 30,
+        "staff_zones": ["T1-Gates", "Alpha"],
+        "staff_roles": ["GateAgent", "GroundHandler"],
+        "staff_share": 0.5,
+    },
+    "t2_checkin_f": {
+        "terminal": "T2",
+        "touchpoint": "checkin",
+        "capacity": 20 * CHECKIN_RATE,
+        "min_staff": 10,
+        "staff_zones": ["F"],
+        "staff_roles": ["CheckinAgent"],
+    },
+    "t2_checkin_g": {
+        "terminal": "T2",
+        "touchpoint": "checkin",
+        "capacity": 20 * CHECKIN_RATE,
+        "min_staff": 10,
+        "staff_zones": ["G"],
+        "staff_roles": ["CheckinAgent"],
+    },
+    "t2_checkin_h": {
+        "terminal": "T2",
+        "touchpoint": "checkin",
+        "capacity": 18 * CHECKIN_RATE,
+        "min_staff": 9,
+        "staff_zones": ["H"],
+        "staff_roles": ["CheckinAgent"],
+    },
+    "t2_security": {
+        "terminal": "T2",
+        "touchpoint": "security",
+        "capacity": 8 * SECURITY_RATE,
+        "min_staff": 16,
+        "staff_zones": ["T2-Security"],
+        "staff_roles": ["SecurityOfficer"],
+    },
+    "t2_fast_track": {
+        "terminal": "T2",
+        "touchpoint": "security",
+        "capacity": 2 * FAST_TRACK_RATE,
+        "min_staff": 4,
+        "staff_zones": ["T2-FastTrack"],
+        "staff_roles": ["SecurityOfficer"],
+    },
+    "t2_preclearance": {
+        "terminal": "T2",
+        "touchpoint": "immigration",
+        "capacity": 1200,
+        "min_staff": 3,
+        "staff_zones": ["T2-Security"],
+        "staff_roles": ["SecurityOfficer"],
+        "staff_share": 0.25,
+    },
+    "t2_pier_c": {
+        "terminal": "T2",
+        "touchpoint": "gate",
+        "capacity": 3000,
+        "min_staff": 25,
+        "staff_zones": ["T2-Gates", "Bravo"],
+        "staff_roles": ["GateAgent", "GroundHandler"],
+        "staff_share": 0.5,
+    },
+    "t2_pier_d": {
+        "terminal": "T2",
+        "touchpoint": "gate",
+        "capacity": 3000,
+        "min_staff": 25,
+        "staff_zones": ["T2-Gates", "Bravo"],
+        "staff_roles": ["GateAgent", "GroundHandler"],
+        "staff_share": 0.5,
+    },
+}
+
+
+def control_api_json(path: str, params: dict | None = None) -> dict:
+    query = ""
+    if params:
+        query = "?" + urlencode(
+            {key: value for key, value in params.items() if value not in {None, ""}}
+        )
+    request = Request(
+        f"{CONTROL_API_BASE}{path}{query}",
+        headers={
+            "Accept": "application/json",
+            "User-Agent": "Airport-Resource-Optimization/1.0",
+        },
+    )
+    with urlopen(request, timeout=CONTROL_API_TIMEOUT) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def load_control_data() -> dict:
+    empty_demand = pd.DataFrame(
+        columns=["bucket_start", "terminal", "touchpoint", "demand_pax"]
+    )
+    empty_roster = pd.DataFrame(
+        columns=["staff_id", "role", "shift", "shift_start", "shift_end", "assigned_zone"]
+    )
+    try:
+        health = control_api_json("/health")
+        summary = control_api_json("/passengers/summary")
+        demand_payload = control_api_json("/passengers/touchpoint", {"limit": 20000})
+        roster_payload = control_api_json("/staff/roster", {"limit": 5000})
+
+        demand = pd.DataFrame(demand_payload.get("buckets", []))
+        if demand.empty:
+            demand = empty_demand
+        roster = pd.DataFrame(roster_payload.get("roster", []))
+        if roster.empty:
+            roster = empty_roster
+
+        roster["_shift_start_dt"] = pd.to_datetime(
+            roster.get("shift_start"), errors="coerce"
+        )
+        roster["_shift_end_dt"] = pd.to_datetime(
+            roster.get("shift_end"), errors="coerce"
+        )
+        return {
+            "source": "api",
+            "health": health,
+            "summary": summary,
+            "demand": demand,
+            "roster": roster,
+            "roster_total": as_int(roster_payload.get("total"), len(roster)),
+            "roster_on_shift": as_int(
+                roster_payload.get("on_shift"),
+                int(
+                    (
+                        (roster.get("shift", "") != "REST")
+                        & roster.get("shift_start", "").notna()
+                        & roster.get("shift_end", "").notna()
+                    ).sum()
+                )
+                if not roster.empty
+                else 0,
+            ),
+        }
+    except Exception:
+        return {
+            "source": "csv",
+            "health": {"op_date": meta.get("op_day", ""), "day_type": meta.get("day_type", "")},
+            "summary": {"op_date": meta.get("op_day", ""), "day_type": meta.get("day_type", ""), "total_pax": 91000},
+            "demand": empty_demand,
+            "roster": empty_roster,
+            "roster_total": 0,
+            "roster_on_shift": 0,
+        }
+
+
+CONTROL_DATA = load_control_data()
+
+
+def demand_lookup() -> dict[tuple[str, str, str], int]:
+    lookup: dict[tuple[str, str, str], int] = {}
+    for _, row in CONTROL_DATA["demand"].iterrows():
+        bucket = str(row.get("bucket_start", ""))[:19]
+        terminal = str(row.get("terminal", ""))
+        touchpoint = str(row.get("touchpoint", ""))
+        if not bucket or not terminal or not touchpoint:
+            continue
+        key = (bucket, terminal, touchpoint)
+        lookup[key] = lookup.get(key, 0) + as_int(row.get("demand_pax"))
+    return lookup
+
+
+CONTROL_DEMAND_LOOKUP = demand_lookup()
+CONTROL_DEMAND_TOTAL = sum(CONTROL_DEMAND_LOOKUP.values())
+
+
+def control_op_date() -> str:
+    return (
+        str(CONTROL_DATA["health"].get("op_date") or "")
+        or str(CONTROL_DATA["summary"].get("op_date") or "")
+        or meta.get("op_day", "")
+    )
+
+
+def bucket_dt_for_step(step: int) -> datetime:
+    op_date = control_op_date() or meta.get("op_day", "2026-05-27")
+    return datetime.fromisoformat(f"{op_date}T00:00:00") + timedelta(
+        minutes=timeline_step_from_value(step) * 15
+    )
+
+
+def bucket_iso_for_step(step: int) -> str:
+    return bucket_dt_for_step(step).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def demand_for(bucket_iso: str, terminal: str, touchpoint: str) -> int:
+    return CONTROL_DEMAND_LOOKUP.get((bucket_iso, terminal, touchpoint), 0)
+
+
+def staff_for_model(model: dict, bucket_dt: datetime) -> int:
+    roster = CONTROL_DATA["roster"]
+    if roster.empty or not model.get("staff_zones"):
+        return 0
+    mask = roster["assigned_zone"].isin(model["staff_zones"])
+    roles = model.get("staff_roles")
+    if roles:
+        mask &= roster["role"].isin(roles)
+    mask &= roster["_shift_start_dt"].notna()
+    mask &= roster["_shift_end_dt"].notna()
+    mask &= roster["_shift_start_dt"] <= bucket_dt
+    mask &= roster["_shift_end_dt"] >= bucket_dt
+    total = int(mask.sum())
+    return round_js(total * float(model.get("staff_share", 1)))
+
+
+def staff_by_zone(bucket_dt: datetime) -> dict[str, int]:
+    return {
+        zone_id: staff_for_model(model, bucket_dt)
+        for zone_id, model in ZONE_MODELS.items()
+    }
+
+
+def util_tone(utilisation: float) -> str:
+    if utilisation >= 0.85:
+        return "danger"
+    if utilisation >= 0.6:
+        return "warning"
+    return "normal"
+
+
+def wait_value(utilisation: float) -> str:
+    if utilisation >= 1:
+        return ">=25 min"
+    if utilisation >= 0.85:
+        return "~18 min"
+    if utilisation >= 0.6:
+        return "~8 min"
+    return "<5 min"
+
+
+def coverage_tone(coverage_pct: int) -> str:
+    if coverage_pct >= 100:
+        return "good"
+    if coverage_pct >= 80:
+        return "warning"
+    return "danger"
+
+
+def gap_tone(gap_count: int) -> str:
+    if gap_count == 0:
+        return "good"
+    if gap_count >= 3:
+        return "danger"
+    return "warning"
+
+
+def split_zone_demand(bucket_iso: str) -> dict[str, int]:
+    zone_demand = {}
+    grouped: dict[tuple[str, str], list[tuple[str, dict]]] = {}
+    for zone_id, model in ZONE_MODELS.items():
+        key = (model["terminal"], model["touchpoint"])
+        grouped.setdefault(key, []).append((zone_id, model))
+
+    for (terminal, touchpoint), group in grouped.items():
+        total = demand_for(bucket_iso, terminal, touchpoint)
+        if len(group) == 1:
+            zone_demand[group[0][0]] = total
+            continue
+        capacity_total = sum(as_int(model.get("capacity")) for _, model in group)
+        for zone_id, model in group:
+            share = as_int(model.get("capacity")) / max(capacity_total, 1)
+            zone_demand[zone_id] = round_js(total * share)
+    return zone_demand
+
+
+def dynamic_zone_rows(bucket_iso: str, bucket_dt: datetime) -> pd.DataFrame:
+    if not CONTROL_DEMAND_LOOKUP:
+        return zones
+    out = zones.copy()
+    zone_demand = split_zone_demand(bucket_iso)
+    zone_staff = staff_by_zone(bucket_dt)
+    for index, row in out.iterrows():
+        zone_id = row["id"]
+        model = ZONE_MODELS.get(zone_id)
+        if not model:
+            continue
+        demand = zone_demand.get(zone_id, 0)
+        capacity = max(as_int(model.get("capacity")), 1)
+        staff = zone_staff.get(zone_id, 0)
+        min_staff = as_int(model.get("min_staff"), 0)
+        out.at[index, "pax_display"] = f"{format_count(demand)} pax / 15-min"
+        out.at[index, "staff_badge"] = (
+            f"{staff}/{min_staff} FTE" if min_staff else f"{staff} FTE"
+        )
+        out.at[index, "status"] = util_tone(demand / capacity)
+    return out
+
+
+def fallback_static_kpis() -> list[dict]:
+    return [row.to_dict() for _, row in ordered(kpis).iterrows()]
+
+
+def control_kpi_rows(bucket_iso: str, bucket_dt: datetime) -> list[dict]:
+    if not CONTROL_DEMAND_LOOKUP or not CONTROL_DEMAND_TOTAL:
+        return fallback_static_kpis()
+
+    summary = CONTROL_DATA["summary"]
+    total_pax = as_int(summary.get("total_pax"), 0)
+    cumulative_touchpoint = sum(
+        value
+        for (bucket, _, _), value in CONTROL_DEMAND_LOOKUP.items()
+        if bucket <= bucket_iso
+    )
+    day_share = cumulative_touchpoint / CONTROL_DEMAND_TOTAL
+    cumulative_pax = round_js(total_pax * day_share)
+    live_pax = sum(
+        value for (bucket, _, _), value in CONTROL_DEMAND_LOOKUP.items() if bucket == bucket_iso
+    )
+    staff_now = sum(staff_by_zone(bucket_dt).values())
+    op_date = summary.get("op_date") or control_op_date()
+    day_type = summary.get("day_type") or meta.get("day_type", "average")
+
+    return [
+        {
+            "label": "TOTAL PAX TODAY",
+            "value": format_k(cumulative_pax),
+            "subtitle": f"cumulative to {bucket_iso[11:16]} - {round_js(day_share * 100)}% of day",
+            "tone": "normal",
+            "icon": icon_for_kpi("TOTAL PAX TODAY"),
+        },
+        {
+            "label": "TOTAL PAX FORECAST",
+            "value": format_k(total_pax),
+            "subtitle": f"full-day forecast - {day_type} day - {op_date}",
+            "tone": "normal",
+            "icon": icon_for_kpi("TOTAL PAX FORECAST"),
+        },
+        {
+            "label": "TOTAL STAFF ROSTERED",
+            "value": format_count(as_int(CONTROL_DATA.get("roster_total"))),
+            "subtitle": f"{format_count(as_int(CONTROL_DATA.get('roster_on_shift')))} on-shift today",
+            "tone": "normal",
+            "icon": icon_for_kpi("TOTAL STAFF ROSTERED"),
+        },
+        {
+            "label": "LIVE PAX NOW",
+            "value": format_count(live_pax),
+            "subtitle": f"15-min bucket - {bucket_iso[11:16]}",
+            "tone": "normal",
+            "icon": icon_for_kpi("LIVE PAX NOW"),
+        },
+        {
+            "label": "STAFF ON DUTY NOW",
+            "value": format_count(staff_now),
+            "subtitle": "across all instrumented zones",
+            "tone": "normal",
+            "icon": icon_for_kpi("STAFF ON DUTY NOW"),
+        },
+    ]
+
+
+def fallback_touchpoint_cards(selected_id: str) -> list[dict]:
+    rows = touchpoints[touchpoints["id"] == selected_id]
+    if rows.empty:
+        rows = touchpoints[touchpoints["id"] == selected_touchpoint_id()]
+    row = rows.iloc[0]
+    return [
+        {"title": "PAX AT TOUCHPOINT", "value": row["pax_value"], "subtitle": row["pax_subtitle"], "tone": row["pax_tone"], "icon": row["pax_icon"]},
+        {"title": "STAFF AT TOUCHPOINT", "value": row["staff_value"], "subtitle": row["staff_subtitle"], "tone": row["staff_tone"], "icon": row["staff_icon"]},
+        {"title": "WAIT TIME (EST.)", "value": row["wait_value"], "subtitle": row["wait_subtitle"], "tone": row["wait_tone"], "icon": row["wait_icon"]},
+        {"title": "LIVE COVERAGE", "value": row["coverage_value"], "subtitle": row["coverage_subtitle"], "tone": row["coverage_tone"], "icon": row["coverage_icon"]},
+        {"title": "GAPS IN 90 MIN", "value": row["gaps_value"], "subtitle": row["gaps_subtitle"], "tone": row["gaps_tone"], "icon": row["gaps_icon"]},
+    ]
+
+
+def focus_card_rows(selected_id: str, bucket_iso: str, bucket_dt: datetime) -> list[dict]:
+    model = ZONE_MODELS.get(selected_id)
+    if not model or not CONTROL_DEMAND_LOOKUP:
+        return fallback_touchpoint_cards(selected_id)
+    fallback_cards = fallback_touchpoint_cards(selected_id)
+
+    demand = demand_for(bucket_iso, model["terminal"], model["touchpoint"])
+    staff = staff_by_zone(bucket_dt).get(selected_id, 0)
+    capacity = max(as_int(model.get("capacity")), 1)
+    utilisation = demand / capacity
+    min_staff = as_int(model.get("min_staff"), 1)
+    coverage_pct = round_js((staff / max(min_staff, 1)) * 100)
+
+    future_gaps = 0
+    for minutes_ahead in range(15, 91, 15):
+        future_iso = (bucket_dt + timedelta(minutes=minutes_ahead)).strftime(
+            "%Y-%m-%dT%H:%M:%S"
+        )
+        future_demand = demand_for(future_iso, model["terminal"], model["touchpoint"])
+        if future_demand / capacity > 0.85:
+            future_gaps += 1
+
+    return [
+        {
+            "title": "PAX AT TOUCHPOINT",
+            "value": format_count(demand),
+            "subtitle": "current 15-min bucket",
+            "tone": "normal",
+            "icon": fallback_cards[0]["icon"],
+        },
+        {
+            "title": "STAFF AT TOUCHPOINT",
+            "value": format_count(staff),
+            "subtitle": "on-duty now in zone",
+            "tone": "normal",
+            "icon": fallback_cards[1]["icon"],
+        },
+        {
+            "title": "WAIT TIME (EST.)",
+            "value": wait_value(utilisation),
+            "subtitle": f"util {round_js(utilisation * 100)}% - cap {format_count(capacity)}/15-min",
+            "tone": util_tone(utilisation),
+            "icon": fallback_cards[2]["icon"],
+        },
+        {
+            "title": "LIVE COVERAGE",
+            "value": f"{coverage_pct}%",
+            "subtitle": f"{staff} / {min_staff} target",
+            "tone": coverage_tone(coverage_pct),
+            "icon": fallback_cards[3]["icon"],
+        },
+        {
+            "title": "GAPS IN 90 MIN",
+            "value": str(future_gaps),
+            "subtitle": "buckets > 85% util",
+            "tone": gap_tone(future_gaps),
+            "icon": fallback_cards[4]["icon"],
+        },
+    ]
 
 
 def chip(text: str, class_name: str = ""):
@@ -243,6 +808,8 @@ def time_bar():
         ui.tags.div(
             ui.tags.input(
                 type="range",
+                id="timeline",
+                name="timeline",
                 class_="timeline-range",
                 min=str(slider_min),
                 max=str(slider_max),
@@ -319,8 +886,9 @@ def zone_card(row: pd.Series, selected_id: str):
     )
 
 
-def terminal_panel(section: pd.Series, selected_id: str):
-    terminal_zones = zones[zones["terminal_id"] == section["terminal_id"]]
+def terminal_panel(section: pd.Series, selected_id: str, zone_source: pd.DataFrame | None = None):
+    source = zones if zone_source is None else zone_source
+    terminal_zones = source[source["terminal_id"] == section["terminal_id"]]
     rows = []
     for row_name, group in terminal_zones.groupby("row_class", sort=False):
         rows.append(
@@ -385,7 +953,8 @@ def legend_group(group_name: str):
     )
 
 
-def airport_map_view(selected_id: str):
+def airport_map_view(selected_id: str, zone_source: pd.DataFrame | None = None):
+    source = zones if zone_source is None else zone_source
     return ui.tags.section(
         ui.tags.div(
             ui.tags.button("⚡  Trigger disruption", class_="map-action disruption", id="trigger-disruption", type="button"),
@@ -395,7 +964,7 @@ def airport_map_view(selected_id: str):
         runway_bar(),
         ui.tags.div(
             *[
-                terminal_panel(section, selected_id)
+                terminal_panel(section, selected_id, source)
                 for _, section in ordered(terminal_sections).iterrows()
             ],
             class_="terminal-grid",
@@ -1348,7 +1917,7 @@ def config_page():
 
 def control_tower_page():
     return [
-        page_kpi_grid("control_tower"),
+        ui.output_ui("kpi_cards"),
         ui.tags.section(
             ui.tags.div(
                 ui.tags.label("TOUCHPOINT FOCUS", class_="touchpoint-label", for_="touchpoint"),
@@ -1411,6 +1980,22 @@ def build_app_ui(page_id: str):
 
 def server(input, output, session):
     @reactive.calc
+    def timeline_step():
+        try:
+            value = input.timeline()
+        except Exception:
+            value = None
+        return timeline_step_from_value(value)
+
+    @reactive.calc
+    def current_bucket_dt():
+        return bucket_dt_for_step(timeline_step())
+
+    @reactive.calc
+    def current_bucket_iso():
+        return bucket_iso_for_step(timeline_step())
+
+    @reactive.calc
     def selected_touchpoint():
         selected = input.touchpoint()
         rows = touchpoints[touchpoints["id"] == selected]
@@ -1422,7 +2007,10 @@ def server(input, output, session):
     @render.ui
     def kpi_cards():
         return ui.tags.section(
-            *[kpi_card(row) for _, row in ordered(kpis).iterrows()],
+            *[
+                kpi_card(row)
+                for row in control_kpi_rows(current_bucket_iso(), current_bucket_dt())
+            ],
             class_="kpi-grid",
         )
 
@@ -1430,23 +2018,30 @@ def server(input, output, session):
     @render.ui
     def touchpoint_cards():
         row = selected_touchpoint()
+        cards = focus_card_rows(row["id"], current_bucket_iso(), current_bucket_dt())
         return ui.tags.div(
-            touchpoint_metric("PAX AT TOUCHPOINT", row["pax_value"], row["pax_subtitle"], row["pax_tone"], row["pax_icon"]),
-            touchpoint_metric("STAFF AT TOUCHPOINT", row["staff_value"], row["staff_subtitle"], row["staff_tone"], row["staff_icon"]),
-            touchpoint_metric("WAIT TIME (EST.)", row["wait_value"], row["wait_subtitle"], row["wait_tone"], row["wait_icon"]),
-            touchpoint_metric("LIVE COVERAGE", row["coverage_value"], row["coverage_subtitle"], row["coverage_tone"], row["coverage_icon"]),
-            touchpoint_metric("GAPS IN 90 MIN", row["gaps_value"], row["gaps_subtitle"], row["gaps_tone"], row["gaps_icon"]),
+            *[
+                touchpoint_metric(
+                    card["title"],
+                    card["value"],
+                    card["subtitle"],
+                    card["tone"],
+                    card["icon"],
+                )
+                for card in cards
+            ],
             class_="focus-card-grid",
         )
 
     @output
     @render.ui
     def time_buttons():
+        step = timeline_step()
         return ui.tags.div(
             *[
                 ui.tags.button(
                     row["label"],
-                    class_=f"time-mark {'active' if is_true(row['active']) else ''}".strip(),
+                    class_=f"time-mark {'active' if as_int(row['value']) == step else ''}".strip(),
                     type="button",
                     data_value=row["value"],
                     data_label=row["label"],
@@ -1459,7 +2054,10 @@ def server(input, output, session):
     @output
     @render.ui
     def airport_map():
-        return airport_map_view(input.touchpoint())
+        return airport_map_view(
+            input.touchpoint(),
+            dynamic_zone_rows(current_bucket_iso(), current_bucket_dt()),
+        )
 
 
 def make_shiny_app(page_id: str) -> App:
